@@ -773,14 +773,23 @@ class FlightTestTunerWindow(QMainWindow):
             lbl.setText(f"{names[sid]}: {st}")
             lbl.setStyleSheet(f"background: {c['card']}; border: 1px solid {col}; color: {col}; border-radius: 10px; padding: 3px 10px; font-weight: 700;")
 
-        blocker = next((self._stages[s] for s in ("vibe", "pid", "tecs") if self._stages[s].gate_status == "FAIL"), None)
-        warn = next((self._stages[s] for s in ("vibe", "pid", "tecs") if self._stages[s].gate_status == "WARN"), None)
-        if blocker:
-            self.verdict_lbl.setText(f"STOP AT {blocker.title.upper()}: {blocker.headline} -> {blocker.next_action}")
-        elif warn:
-            self.verdict_lbl.setText(f"{warn.title}: {warn.headline} -> {warn.next_action}")
+        s1, s2, s3 = self._stages["vibe"], self._stages["pid"], self._stages["tecs"]
+        v_max = max(
+            s1.metrics.get("vibe_x_p95", float("nan")),
+            s1.metrics.get("vibe_y_p95", float("nan")),
+            s1.metrics.get("vibe_z_p95", float("nan")),
+        )
+        if self.perf_lbl.text().strip():
+            self.verdict_lbl.setText(self.perf_lbl.text())
         else:
-            self.verdict_lbl.setText("ALL STAGES PASS — Aircraft tune looks clean.")
+            self.verdict_lbl.setText(
+                f"Vibe={v_max:.1f} m/s^2  |  "
+                f"RollRMS={s2.metrics.get('roll_rms_deg', float('nan')):.1f} deg  |  "
+                f"PitchRMS={s2.metrics.get('pitch_rms_deg', float('nan')):.1f} deg  |  "
+                f"AltRMS={s3.metrics.get('h_rms_m', float('nan')):.2f} m  |  "
+                f"SpdRMS={s3.metrics.get('sp_rms_ms', float('nan')):.2f} m/s  |  "
+                f"XT_RMS={s3.metrics.get('xtrack_rms_m', float('nan')):.1f} m"
+            )
 
     def _on_channel_toggle(self, item: QTreeWidgetItem) -> None:
         ch = item.data(0, Qt.UserRole)
