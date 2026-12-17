@@ -203,79 +203,77 @@ class LogLoaderThread(QThread):
             self.failed.emit(str(exc))
 
 
-def _apply_theme(qt_app: QApplication, dark: bool = True) -> None:
+THEMES: Dict[str, Dict[str, str]] = {
+    "Midnight Slate": {
+        "win": "#16181d", "card": "#1d2027", "alt": "#1a1d24", "btn": "#232730", "hover": "#2a2f3a",
+        "border": "#353b48", "text": "#e5e7eb", "muted": "#94a3b8", "primary": "#2563eb",
+        "primary_hover": "#1d4ed8", "accent": "#38bdf8", "good": "#22c55e", "warn": "#f59e0b", "bad": "#ef4444",
+        "plot_bg": "#111317", "plot_fg": "#cbd5e1", "leg_bg": "#1d2027", "leg_border": "#353b48", "grid_alpha": "0.22",
+    },
+    "Clean Light": {
+        "win": "#f4f6f9", "card": "#ffffff", "alt": "#f8fafc", "btn": "#ffffff", "hover": "#eff6ff",
+        "border": "#cbd5e1", "text": "#0f172a", "muted": "#475569", "primary": "#2563eb",
+        "primary_hover": "#1d4ed8", "accent": "#0284c7", "good": "#15803d", "warn": "#b45309", "bad": "#b91c1c",
+        "plot_bg": "#ffffff", "plot_fg": "#0f172a", "leg_bg": "#f8fafc", "leg_border": "#cbd5e1", "grid_alpha": "0.30",
+    },
+    "Nord Frost": {
+        "win": "#2e3440", "card": "#3b4252", "alt": "#353b49", "btn": "#434c5e", "hover": "#4c566a",
+        "border": "#4c566a", "text": "#eceff4", "muted": "#d8dee9", "primary": "#5e81ac",
+        "primary_hover": "#81a1c1", "accent": "#88c0d0", "good": "#a3be8c", "warn": "#ebcb8b", "bad": "#bf616a",
+        "plot_bg": "#242933", "plot_fg": "#eceff4", "leg_bg": "#3b4252", "leg_border": "#4c566a", "grid_alpha": "0.24",
+    },
+    "Solarized Light": {
+        "win": "#fdf6e3", "card": "#eee8d5", "alt": "#f7f0dc", "btn": "#eee8d5", "hover": "#e4ddc8",
+        "border": "#d3cbb7", "text": "#073642", "muted": "#586e75", "primary": "#268bd2",
+        "primary_hover": "#1a6fb0", "accent": "#2aa198", "good": "#859900", "warn": "#b58900", "bad": "#dc322f",
+        "plot_bg": "#fefbf3", "plot_fg": "#073642", "leg_bg": "#eee8d5", "leg_border": "#d3cbb7", "grid_alpha": "0.30",
+    },
+    "Cockpit Amber": {
+        "win": "#121110", "card": "#1c1917", "alt": "#181513", "btn": "#26211d", "hover": "#332c26",
+        "border": "#44403c", "text": "#fef3c7", "muted": "#a8a29e", "primary": "#d97706",
+        "primary_hover": "#b45309", "accent": "#f59e0b", "good": "#4ade80", "warn": "#fbbf24", "bad": "#f87171",
+        "plot_bg": "#0c0b0a", "plot_fg": "#fde68a", "leg_bg": "#1c1917", "leg_border": "#44403c", "grid_alpha": "0.22",
+    },
+}
+
+
+def _apply_theme(qt_app: QApplication, theme_name: str = "Midnight Slate") -> None:
+    t = THEMES.get(theme_name, THEMES["Midnight Slate"])
     qt_app.setStyle("Fusion")
     pal = QPalette()
-    if dark:
-        pal.setColor(QPalette.Window, QColor("#16181d"))
-        pal.setColor(QPalette.WindowText, QColor("#e5e7eb"))
-        pal.setColor(QPalette.Base, QColor("#111317"))
-        pal.setColor(QPalette.AlternateBase, QColor("#1a1d24"))
-        pal.setColor(QPalette.ToolTipBase, QColor("#1e2128"))
-        pal.setColor(QPalette.ToolTipText, QColor("#f3f4f6"))
-        pal.setColor(QPalette.Text, QColor("#e5e7eb"))
-        pal.setColor(QPalette.Button, QColor("#232730"))
-        pal.setColor(QPalette.ButtonText, QColor("#e5e7eb"))
-        pal.setColor(QPalette.Highlight, QColor("#2563eb"))
-        pal.setColor(QPalette.HighlightedText, QColor("#ffffff"))
-        qt_app.setStyleSheet(
-            """
-            QMainWindow, QWidget { background-color: #16181d; color: #e5e7eb; }
-            QLabel { background-color: transparent; color: #e5e7eb; }
-            QCheckBox { background-color: transparent; color: #e5e7eb; spacing: 6px; }
-            QPushButton { background-color: #232730; border: 1px solid #353b48; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: #e5e7eb; }
-            QPushButton:hover { border-color: #38bdf8; background-color: #2a2f3a; }
-            QPushButton:disabled { color: #6b7280; background-color: #1a1d24; }
-            QPushButton#primary { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QPushButton#primary:hover { background-color: #1d4ed8; }
-            QPushButton#catActive { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QTabWidget::pane { border: 1px solid #2b303b; border-radius: 6px; background-color: #16181d; }
-            QTabBar::tab { background-color: #1d2027; color: #9ca3af; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }
-            QTabBar::tab:selected { background-color: #2563eb; color: #ffffff; }
-            QComboBox, QDoubleSpinBox { background-color: #111317; border: 1px solid #353b48; border-radius: 5px; padding: 4px 8px; color: #e5e7eb; }
-            QComboBox QAbstractItemView { background-color: #1d2027; color: #e5e7eb; selection-background-color: #2563eb; selection-color: #ffffff; }
-            QTableWidget, QTreeWidget { background-color: #111317; alternate-background-color: #1a1d24; color: #e5e7eb; gridline-color: #2b303b; border: 1px solid #2b303b; }
-            QHeaderView::section { background-color: #1d2027; color: #cbd5e1; padding: 6px; border: 1px solid #2b303b; font-weight: 600; }
-            QSplitter::handle { background-color: #2b303b; }
-            """
-        )
-        pg.setConfigOption("background", "#111317")
-        pg.setConfigOption("foreground", "#cbd5e1")
-    else:
-        pal.setColor(QPalette.Window, QColor("#f4f6f9"))
-        pal.setColor(QPalette.WindowText, QColor("#0f172a"))
-        pal.setColor(QPalette.Base, QColor("#ffffff"))
-        pal.setColor(QPalette.AlternateBase, QColor("#f8fafc"))
-        pal.setColor(QPalette.ToolTipBase, QColor("#ffffff"))
-        pal.setColor(QPalette.ToolTipText, QColor("#0f172a"))
-        pal.setColor(QPalette.Text, QColor("#0f172a"))
-        pal.setColor(QPalette.Button, QColor("#e2e8f0"))
-        pal.setColor(QPalette.ButtonText, QColor("#0f172a"))
-        pal.setColor(QPalette.Highlight, QColor("#2563eb"))
-        pal.setColor(QPalette.HighlightedText, QColor("#ffffff"))
-        qt_app.setStyleSheet(
-            """
-            QMainWindow, QWidget { background-color: #f4f6f9; color: #0f172a; }
-            QLabel { background-color: transparent; color: #0f172a; }
-            QCheckBox { background-color: transparent; color: #0f172a; spacing: 6px; }
-            QPushButton { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: #0f172a; }
-            QPushButton:hover { border-color: #2563eb; background-color: #eff6ff; }
-            QPushButton:disabled { color: #94a3b8; background-color: #f1f5f9; }
-            QPushButton#primary { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QPushButton#primary:hover { background-color: #1d4ed8; }
-            QPushButton#catActive { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QTabWidget::pane { border: 1px solid #cbd5e1; border-radius: 6px; background-color: #ffffff; }
-            QTabBar::tab { background-color: #e2e8f0; color: #475569; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }
-            QTabBar::tab:selected { background-color: #2563eb; color: #ffffff; }
-            QComboBox, QDoubleSpinBox { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px 8px; color: #0f172a; }
-            QComboBox QAbstractItemView { background-color: #ffffff; color: #0f172a; selection-background-color: #2563eb; selection-color: #ffffff; }
-            QTableWidget, QTreeWidget { background-color: #ffffff; alternate-background-color: #f8fafc; color: #0f172a; gridline-color: #e2e8f0; border: 1px solid #cbd5e1; }
-            QHeaderView::section { background-color: #f1f5f9; color: #0f172a; padding: 6px; border: 1px solid #cbd5e1; font-weight: 600; }
-            QSplitter::handle { background-color: #cbd5e1; }
-            """
-        )
-        pg.setConfigOption("background", "#ffffff")
-        pg.setConfigOption("foreground", "#0f172a")
+    pal.setColor(QPalette.Window, QColor(t["win"]))
+    pal.setColor(QPalette.WindowText, QColor(t["text"]))
+    pal.setColor(QPalette.Base, QColor(t["plot_bg"]))
+    pal.setColor(QPalette.AlternateBase, QColor(t["alt"]))
+    pal.setColor(QPalette.ToolTipBase, QColor(t["card"]))
+    pal.setColor(QPalette.ToolTipText, QColor(t["text"]))
+    pal.setColor(QPalette.Text, QColor(t["text"]))
+    pal.setColor(QPalette.Button, QColor(t["btn"]))
+    pal.setColor(QPalette.ButtonText, QColor(t["text"]))
+    pal.setColor(QPalette.Highlight, QColor(t["primary"]))
+    pal.setColor(QPalette.HighlightedText, QColor("#ffffff"))
+    qt_app.setStyleSheet(
+        f"""
+        QMainWindow, QWidget {{ background-color: {t['win']}; color: {t['text']}; }}
+        QLabel {{ background-color: transparent; color: {t['text']}; }}
+        QCheckBox {{ background-color: transparent; color: {t['text']}; spacing: 6px; }}
+        QPushButton {{ background-color: {t['btn']}; border: 1px solid {t['border']}; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: {t['text']}; }}
+        QPushButton:hover {{ border-color: {t['accent']}; background-color: {t['hover']}; }}
+        QPushButton:disabled {{ color: {t['muted']}; background-color: {t['alt']}; }}
+        QPushButton#primary, QPushButton#catActive {{ background-color: {t['primary']}; border-color: {t['primary']}; color: #ffffff; }}
+        QPushButton#primary:hover {{ background-color: {t['primary_hover']}; }}
+        QTabWidget::pane {{ border: 1px solid {t['border']}; border-radius: 6px; background-color: {t['win']}; }}
+        QTabBar::tab {{ background-color: {t['card']}; color: {t['muted']}; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }}
+        QTabBar::tab:selected {{ background-color: {t['primary']}; color: #ffffff; }}
+        QComboBox, QDoubleSpinBox {{ background-color: {t['plot_bg']}; border: 1px solid {t['border']}; border-radius: 5px; padding: 4px 8px; color: {t['text']}; }}
+        QComboBox QAbstractItemView {{ background-color: {t['card']}; color: {t['text']}; selection-background-color: {t['primary']}; selection-color: #ffffff; }}
+        QTableWidget, QTreeWidget {{ background-color: {t['plot_bg']}; alternate-background-color: {t['alt']}; color: {t['text']}; gridline-color: {t['border']}; border: 1px solid {t['border']}; }}
+        QHeaderView::section {{ background-color: {t['card']}; color: {t['text']}; padding: 6px; border: 1px solid {t['border']}; font-weight: 600; }}
+        QSplitter::handle {{ background-color: {t['border']}; }}
+        """
+    )
+    pg.setConfigOption("background", t["plot_bg"])
+    pg.setConfigOption("foreground", t["plot_fg"])
     qt_app.setPalette(pal)
     pg.setConfigOptions(antialias=False)
 
@@ -318,7 +316,7 @@ class FlightTestTunerWindow(QMainWindow):
         self._phase_list: List[Tuple[float, float, str]] = []
         self._plotted_channels: List[str] = []
         self._loader: Optional[LogLoaderThread] = None
-        self._dark_mode: bool = True
+        self._theme_name: str = "Midnight Slate"
         self._tl_regions: List[pg.LinearRegionItem] = []
         self._syncing_region: bool = False
 
@@ -326,19 +324,7 @@ class FlightTestTunerWindow(QMainWindow):
         self._apply_widget_styles()
 
     def _tc(self) -> Dict[str, str]:
-        if self._dark_mode:
-            return {
-                "text": "#e5e7eb", "muted": "#94a3b8", "accent": "#38bdf8",
-                "good": "#22c55e", "warn": "#f59e0b", "bad": "#ef4444",
-                "card": "#1d2027", "border": "#353b48", "plot_bg": "#111317",
-                "plot_fg": "#cbd5e1", "leg_bg": "#1d2027", "leg_border": "#353b48",
-            }
-        return {
-            "text": "#0f172a", "muted": "#475569", "accent": "#2563eb",
-            "good": "#15803d", "warn": "#b45309", "bad": "#b91c1c",
-            "card": "#ffffff", "border": "#cbd5e1", "plot_bg": "#ffffff",
-            "plot_fg": "#0f172a", "leg_bg": "#f8fafc", "leg_border": "#cbd5e1",
-        }
+        return THEMES.get(self._theme_name, THEMES["Midnight Slate"])
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -368,9 +354,11 @@ class FlightTestTunerWindow(QMainWindow):
         self.path_lbl = QLabel("No logs loaded")
         top.addWidget(self.path_lbl, 1)
 
-        self.theme_btn = QPushButton("Light Mode")
-        self.theme_btn.clicked.connect(self._toggle_theme)
-        top.addWidget(self.theme_btn)
+        top.addWidget(QLabel("Theme:"))
+        self.theme_combo = QComboBox()
+        self.theme_combo.addItems(list(THEMES.keys()))
+        self.theme_combo.currentTextChanged.connect(self._on_theme_change)
+        top.addWidget(self.theme_combo)
 
         self.export_btn = QPushButton("Export .param")
         self.export_btn.setObjectName("primary")
@@ -483,7 +471,7 @@ class FlightTestTunerWindow(QMainWindow):
 
     def _build_params_tab(self) -> None:
         page = QWidget()
-        self.tabs.addTab(page, "2. Parameter Audit & 1-by-1")
+        self.tabs.addTab(page, "2. Parameters")
         v = QVBoxLayout(page)
         v.setContentsMargins(10, 8, 10, 8)
         v.setSpacing(6)
@@ -638,7 +626,7 @@ class FlightTestTunerWindow(QMainWindow):
             ax.setTickFont(tick_font)
             ax.setPen(pg.mkPen(c["border"], width=1))
             ax.setTextPen(pg.mkPen(c["plot_fg"]))
-        plot.showGrid(x=True, y=True, alpha=0.22 if self._dark_mode else 0.30)
+        plot.showGrid(x=True, y=True, alpha=float(c.get("grid_alpha", "0.25")))
         plot.setClipToView(True)
         plot.setDownsampling(auto=True, mode="peak")
         if legend:
@@ -937,16 +925,17 @@ class FlightTestTunerWindow(QMainWindow):
         p1.addItem(self._tl_vline, ignoreBounds=True)
         self._tl_proxy = pg.SignalProxy(p1.scene().sigMouseMoved, rateLimit=20, slot=self._on_tl_mouse_move)
 
-    def _toggle_theme(self) -> None:
-        self._dark_mode = not self._dark_mode
+    def _on_theme_change(self, theme_name: str) -> None:
+        if theme_name not in THEMES:
+            return
+        self._theme_name = theme_name
         qt_app = QApplication.instance()
         if qt_app is not None:
-            _apply_theme(qt_app, dark=self._dark_mode)
+            _apply_theme(qt_app, theme_name=self._theme_name)
             for w in qt_app.allWidgets():
                 w.style().unpolish(w)
                 w.style().polish(w)
                 w.update()
-        self.theme_btn.setText("Light Mode" if self._dark_mode else "Dark Mode")
         self._apply_widget_styles()
         if self._bundle is not None:
             self._draw_timeline()
@@ -1252,7 +1241,7 @@ class FlightTestTunerWindow(QMainWindow):
 
 def main() -> None:
     qt_app = QApplication(sys.argv)
-    _apply_theme(qt_app, dark=True)
+    _apply_theme(qt_app, theme_name="Midnight Slate")
     win = FlightTestTunerWindow()
     win.show()
     if len(sys.argv) > 1:
