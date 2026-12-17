@@ -1,0 +1,596 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[scale=0.86,medium]{plex-mono}
+\usepackage{amsmath}
+\usepackage[a4paper,top=14mm,bottom=14mm,left=15mm,right=15mm,includeheadfoot,headsep=6mm,footskip=8mm]{geometry}
+\usepackage{fancyvrb}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+
+\fvset{
+  fontsize=\fontsize{10.0}{13.2}\selectfont,
+  xleftmargin=6pt,
+  commandchars=\\\{\}
+}
+\BeforeBeginEnvironment{Verbatim}{\vspace{3pt}}
+\AfterEndEnvironment{Verbatim}{\vspace{5pt}}
+
+\titleformat{\section}
+  {\normalfont\large\ttfamily\fontseries{sb}\selectfont}
+  {\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyhead[L]{\small\ttfamily ARDUPLANE FIXED-WING TUNING \& LOG MATH REFERENCE}
+\fancyhead[R]{}
+\fancyfoot[C]{\small\ttfamily Page \thepage}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\sloppy
+
+\begin{document}
+
+\begin{center}
+  {\Large\ttfamily\fontseries{sb}\selectfont ARDUPLANE FIXED-WING FLIGHT TEST \& LOG MATH REFERENCE}
+\end{center}
+\vspace{2pt}
+\hrule
+\vspace{6pt}
+
+\section{CONTROL STACK \& KEY DATAFLASH MESSAGES}
+{\small\ttfamily Always tune from the bottom layer up. Never tune TECS or L1 on top of bad vibe, CG, or PIDs.}
+\begin{Verbatim}
+Layer 4 (Outer)  : \textbf{L1 Nav} (NTUN.XT -> DesRoll) + \textbf{TECS} (h, sp -> DesPitch + Throttle)
+Layer 3 (Middle) : \textbf{Attitude Loop} (DesRoll - Roll, DesPitch - Pitch -> Target Rate Tar)
+Layer 2 (Inner)  : \textbf{Rate PIDs} (PIDR / PIDP: FF + P + I + D -> Servo PWM RCOU)
+Layer 1 (Base)   : \textbf{Airframe & Sensors} (CG, Trim, VIBE, ARSP Pitot, BARO)
+
+\textbf{VIBE}             : IMU0 acceleration noise (VibeX/Y/Z m/s^2) and Clip count
+\textbf{ATT} / \textbf{CTUN}       : Roll/Pitch actual vs DesRoll/DesPitch (NavRoll/NavPitch), ThO
+\textbf{PIDR} / \textbf{PIDP} / \textbf{PIDY}: Rate Tar, Act (deg/s), Err, P, I, D, FF, DFF, Dmod, SRate, Flags
+\textbf{RCOU}             : Actual PWM sent to servos (e.g. C1/C2 aileron/elevator/elevon)
+\textbf{ARSP}             : Airspeed (m/s), H (healthy flag), U (use flag)
+\textbf{TECS}             : h, hdem (m), dh, dhdem (m/s), sp, spdem (m/s), th (0-1), ph (rad)
+\textbf{NTUN}             : XT (cross-track error in meters), Dist, TBrg, NavBrg
+\textbf{BARO}             : Alt (m), CRt (climb/sink rate m/s — valid in FBWA & MANUAL too)
+\end{Verbatim}
+
+\section{COMPLETE PARAMETER GLOSSARY \& EXPLANATIONS}
+{\small\ttfamily Every core Fixed-Wing tuning parameter, grouped by control layer.}
+\begin{Verbatim}
+--- BASE: VIBRATION, FILTERS & SENSORS ---
+\textbf{INS_HNTCH_ENABLE} : Enables Harmonic Notch filter (1=ON) to remove motor/prop noise
+\textbf{INS_HNTCH_FREQ}   : Center frequency (Hz) of the notch filter (match Gyro FFT peak)
+\textbf{INS_HNTCH_BW}     : Bandwidth (Hz) of the notch filter (typically ~FREQ / 2)
+\textbf{INS_GYRO_FILTER}  : Gyro low-pass filter cutoff (Hz); lower cuts high-freq D noise
+\textbf{ARSPD_USE}        : Enables airspeed sensor for TECS/scaling (1=ON, 0=synthetic)
+\textbf{ARSPD_AUTOCAL}    : Auto-tunes ARSPD_RATIO in 360 deg turns (1=ON, 0=locked)
+\textbf{ARSPD_RATIO}      : Pitot calibration factor converting pressure to true airspeed
+\textbf{AIRSPEED_STALL}   : Aircraft stall speed (m/s) used for stall-prevention logic
+\textbf{AIRSPEED_MIN}     : Minimum commanded airspeed (m/s); keep >= V_stall + 2-3 m/s
+\textbf{AIRSPEED_CRUISE}  : Target cruise airspeed (m/s) in FBWB, CRUISE, AUTO
+\textbf{AIRSPEED_MAX}     : Maximum allowed airspeed (m/s) in auto flight
+
+--- TRIM, ATTITUDE & INNER RATE PIDS ---
+\textbf{PTCH_TRIM_DEG}    : Natural nose-up pitch (deg) needed for level flight at CRUISE
+\textbf{PTCH_LIM_MAX_DEG} : Hard maximum nose-up pitch angle (deg)
+\textbf{PTCH_LIM_MIN_DEG} : Hard maximum nose-down pitch angle (deg)
+\textbf{LIM_ROLL_CD}      : Hard maximum bank angle in centidegrees (e.g. 4500 = 45 deg)
+\textbf{RLL2SRV_TCONST}   : Roll angle loop time constant (s); lower = crisper bank entry
+\textbf{PTCH2SRV_TCONST}  : Pitch angle loop time constant (s); lower = crisper pitch entry
+\textbf{RLL_RATE_FF}      : Roll rate feed-forward (moves aileron immediately for Tar)
+\textbf{RLL_RATE_P / I / D}: Roll rate proportional, steady-trim integrator, and damping
+\textbf{RLL_RATE_FLTD}    : Low-pass cutoff (Hz) on Roll D-term to suppress servo buzz
+\textbf{RLL_RATE_FLTT/E}  : Target (FLTT) and Error (FLTE) low-pass filter cutoffs (Hz)
+\textbf{RLL_RATE_IMAX}    : Max integrator windup limit for Roll I-term
+\textbf{RLL_RATE_D_FF}    : Derivative feed-forward for Roll rate (snappier step entry)
+\textbf{RLL_RATE_SMAX}    : Slew-rate limiter (e.g. 150) preventing violent servo oscillation
+\textbf{RLL_RATE_PDMX}    : Sum limit on Roll P+D output (0 = disabled)
+\textbf{PTCH_RATE_FF}     : Pitch rate feed-forward (moves elevator immediately for Tar)
+\textbf{PTCH_RATE_P / I / D}: Pitch rate proportional, steady-trim integrator, and damping
+\textbf{PTCH_RATE_FLTD}   : Low-pass cutoff (Hz) on Pitch D-term to suppress servo buzz
+\textbf{PTCH_RATE_FLTT/E} : Target (FLTT) and Error (FLTE) low-pass filter cutoffs (Hz)
+\textbf{PTCH_RATE_IMAX}   : Max integrator windup limit for Pitch I-term
+\textbf{PTCH_RATE_D_FF}   : Derivative feed-forward for Pitch rate (usually 0)
+\textbf{PTCH_RATE_SMAX}   : Slew-rate limiter (e.g. 150) for Pitch rate loop
+\textbf{PTCH_RATE_PDMX}   : Sum limit on Pitch P+D output (0 = disabled)
+\textbf{KFF_RDDRMIX}      : Rudder feed-forward in turns to cancel adverse yaw (AccY)
+\textbf{SERVOx_FUNCTION}  : Assigns output channel (19=Elevator, 79/80=V-Tail, 4/77/78=Elevon)
+\textbf{SERVOx_TRIM / REV}: Neutral PWM trim (1500) and direction (0=normal, 1=reversed)
+\textbf{AHRS_TRIM_Y}      : Pitch IMU mount offset (rad) if autopilot board sits tilted
+
+--- THROTTLE & ALL 22 TECS PARAMETERS ---
+\textbf{THR_MIN / THR_MAX}: Minimum (0%) and maximum (100%) throttle limits
+\textbf{THR_CRUISE}       : Baseline throttle (%) for level flight at AIRSPEED_CRUISE
+\textbf{TECS_CLMB_MAX}    : Max climb rate (m/s) TECS can command at THR_MAX
+\textbf{TECS_SINK_MIN}    : Minimum sink rate (m/s) at 0% throttle and AIRSPEED_CRUISE
+\textbf{TECS_SINK_MAX}    : Maximum safe descent rate (m/s) allowed at 0% throttle
+\textbf{TECS_PITCH_MAX}   : Max pitch-up (deg) in auto flight (0 = uses PTCH_LIM_MAX_DEG)
+\textbf{TECS_PITCH_MIN}   : Max pitch-down (deg) in auto flight (keep <= -15 or 0!)
+\textbf{TECS_VERT_ACC}    : Max vertical acceleration (m/s^2) for smooth pull-ups
+\textbf{TECS_TIME_CONST}  : Overall TECS response time (s); lower=faster, higher=smoother
+\textbf{TECS_THR_DAMP}    : Throttle loop damping (stops throttle surging/hunting)
+\textbf{TECS_PTCH_DAMP}   : Pitch energy damping (stops altitude porpoising/waves)
+\textbf{TECS_INTEG_GAIN}  : Integrator gain (removes steady altitude/airspeed offset)
+\textbf{TECS_SPDWEIGHT}   : Speed vs height priority (0=height, 1=balanced, 2=speed)
+\textbf{TECS_RLL2THR}     : Adds throttle in banked turns to prevent speed/height drop
+\textbf{TECS_HGT_OMEGA}   : Height complementary filter frequency (rad/s)
+\textbf{TECS_SPD_OMEGA}   : Airspeed complementary filter frequency (rad/s)
+\textbf{TECS_HDEM_TCONST} : Smoothing time constant (s) on altitude target changes
+\textbf{TECS_OPTIONS}     : Bitmask (Bit 1 = allow speedup up to AIRSPEED_MAX in descent)
+\textbf{TECS_LAND_ARSPD}  : Target airspeed (m/s) during LAND (-1 = AIRSPEED_CRUISE)
+\textbf{TECS_LAND_THR}    : Fixed approach throttle (%) during LAND (-1 = normal TECS)
+\textbf{TECS_LAND_SPDWGT} : Speed vs height weight during LAND (-1 = TECS_SPDWEIGHT)
+\textbf{TECS_LAND_SINK}   : Final flare stage sink rate (m/s) before touchdown
+\textbf{TECS_LAND_TCONST} : Landing approach time constant (s)
+\textbf{TECS_LAND_DAMP}   : Sink-rate damping during landing approach
+\textbf{TECS_LAND_PMAX}   : Max pitch-up (deg) allowed during landing approach
+\textbf{TECS_LAND_IGAIN}  : Integrator gain during landing approach
+\textbf{TECS_LAND_PDAMP}  : Pitch damping during landing approach
+\textbf{TECS_LAND_TDAMP}  : Throttle damping during landing approach
+\textbf{TECS_FLARE_HGT}   : Height (m) above ground where TECS starts landing flare
+\textbf{TECS_APPR_SMAX}   : Max sink rate (m/s) during approach (0 = uses TECS_SINK_MAX)
+\textbf{TECS_THR_ERATE}   : Throttle slew/error rate limit
+\textbf{TECS_PTCH_FF_K/V0}: Pitch-to-throttle feed-forward gain (K) and ref speed (V0)
+\textbf{LAND_FLARE_ALT}   : Altitude (m) to begin final landing flare
+\textbf{LAND_PITCH_DEG}   : Target pitch-up angle (deg) during final flare
+
+--- L1 NAVIGATION ---
+\textbf{NAVL1_PERIOD}     : Look-ahead turn aggressiveness; lower=tighter, higher=wider
+\textbf{NAVL1_DAMPING}    : Damping of L1 turn tracking (0.75-0.85 prevents S-turns)
+\textbf{NAVL1_LIM_BANK}   : Max bank angle (deg) L1 may command in AUTO/RTL/LOITER
+\textbf{NAVL1_XTRACK_I}   : Cross-track integrator gain to remove steady wind drift
+\end{Verbatim}
+
+\section{PIDR / PIDP / PIDY LOG FIELDS \& HOW THEY TUNE}
+{\small\ttfamily Use these DataFlash PID fields in Mission Planner Review a Log to diagnose rate loops.}
+\begin{Verbatim}
+\textbf{Tar / Act}        : Desired vs achieved angular rate (deg/s) -> Act/Tar tunes \textbf{FF}
+\textbf{Err}              : Tracking error (Tar - Act) that P and I must clean up
+\textbf{P}                : Proportional output; steady sine/sawtooth = \textbf{*_RATE_P} too high
+\textbf{I}                : Integral output; straight-flight \textbf{PIDP.I} checks CG & pitch trim
+\textbf{D}                : Derivative output; thick/fuzzy trace = vibration or \textbf{D} too high
+\textbf{FF}               : Feed-forward output; should do most of the work in turns/pitches
+\textbf{DFF}              : Derivative feed-forward (\textbf{*_RATE_D_FF}); extra initial stick snap
+\textbf{Dmod}             : Oscillation scaler (normal = 1.0); < 1.0 means oscillation detected!
+\textbf{SRate}            : Slew rate tracked against \textbf{*_RATE_SMAX} (hitting SMAX = ringing)
+\textbf{Flags}            : Bitmask of PID state (integrator locked/saturated or slew-limited)
+\end{Verbatim}
+
+\section{TECS LOG FIELDS \& HOW THEY TUNE}
+{\small\ttfamily Plot these DataFlash TECS fields in Mission Planner Review a Log.}
+\begin{Verbatim}
+\textbf{h / hdem (m)}     : Actual height vs demanded height; tracks \textbf{TECS_TIME_CONST} & \textbf{INTEG_GAIN}
+\textbf{dh / dhdem (m/s)} : Actual vs demanded climb/sink rate; measures \textbf{TECS_CLMB_MAX} & \textbf{SINK_*}
+\textbf{sp / spdem (m/s)} : Actual vs demanded airspeed; checks \textbf{TECS_SPDWEIGHT} & \textbf{TECS_RLL2THR}
+\textbf{th (0-1)}         : TECS throttle demand (x100 for %); sets \textbf{THR_CRUISE} & \textbf{TECS_THR_DAMP}
+\textbf{ph (rad)}         : TECS pitch demand (x57.3 for deg); checks \textbf{TECS_PTCH_DAMP} & \textbf{PITCH_MIN/MAX}
+\end{Verbatim}
+
+\section{TIME CONSTANT (TCONST)}
+\begin{Verbatim}
+\textbf{Definition (s)}   : Seconds for the controller to close ~63% of a step change (~3x = 95%)
+\textbf{Smaller TCONST}   : Faster, tighter response (risks overshoot/oscillation if too low)
+\textbf{Larger TCONST}    : Slower, smoother response (sluggish against gusts if too high)
+\textbf{TECS_TIME_CONST}  : Cruise TECS response (~5.0 s; 9.0 s = very sluggish)
+\textbf{TECS_LAND_TCONST} : Landing TECS response (~2.0 s; tighter to hold glide slope)
+\textbf{TECS_HDEM_TCONST} : Smooths sudden waypoint altitude steps (~3.0 s)
+\textbf{RLL2SRV / PTCH2SRV}: How fast angle error turns into target rate Tar (~0.50-0.75 s)
+\end{Verbatim}
+
+\section{RMS ERROR}
+\begin{Verbatim}
+\textbf{Definition}       : Root Mean Square = typical size of tracking error (Actual - Desired)
+\textbf{Why not Mean?}    : +5 m and -5 m waves average to 0 m; RMS squares errors first -> 5.0 m
+\textbf{How to Read}      : Lower RMS = tighter tracking (same units: m, m/s, deg, deg/s)
+\end{Verbatim}
+
+\section{STAGE 0: GROUND \& SAFETY PREREQUISITES}
+\begin{Verbatim}
+\textbf{Mechanical / CG}  : Balance CG to airframe spec; center control surfaces; verify throws
+\textbf{Pitot Zero Cal}   : Cover pitot loosely -> PREFLIGHT_CALIBRATION (param3=1) disarmed
+\textbf{LOG_BITMASK}      : Ensure VIBE, ATT, CTUN, PIDR, PIDP, RCOU, ARSP, TECS, NTUN, BARO, MODE
+\textbf{AIRSPEED_MIN}     = V_stall + 2 to 3 m/s (or 1.25 * V_stall)  # Never equal to stall!
+\textbf{AIRSPEED_CRUISE}  = AIRSPEED_MIN + 2 to 4 m/s
+\textbf{TECS_PITCH_MIN}   = -15 to -20 deg (or 0 -> uses PTCH_LIM_MIN_DEG)  # NEVER -4 deg!
+\textbf{TECS_SPDWEIGHT}   = 1.0 to 1.5  # Protect airspeed over altitude shedding
+\end{Verbatim}
+
+\section{STAGE 1: VIBRATION \& HARMONIC NOTCH (VIBE / FFT)}
+{\small\ttfamily Evaluate airborne IMU0 samples only (exclude ground bumps / landing impact).}
+\begin{Verbatim}
+\textbf{Good Target}      : VibeX, VibeY, VibeZ (95th pct) < 30 m/s^2 AND in-flight Clips = 0
+\textbf{Warn / Fail}      : > 30 m/s^2 (warn) | > 60 m/s^2 or in-flight clips (STOP & fix!)
+\textbf{INS_HNTCH_ENABLE} = 1           # Enable if vibe > 25 m/s^2; set FREQ = FFT peak Hz
+\textbf{INS_GYRO_FILTER}  = 15 to 32 Hz # Lower slightly if D-term has high-freq noise
+\end{Verbatim}
+
+\section{STAGE 2: CG EFFECT, PITCH TRIM \& AIRSPEED CALIBRATION}
+{\small\ttfamily Fly 30-60s straight \& level in FBWA / FBWB / AUTO (non-MANUAL, |Roll| < 10 deg).}
+\begin{Verbatim}
+\textbf{CG Check (PIDP.I)}: Good = steady median PIDP.I within -0.08 to +0.08
+                    > +0.08 -> Sustained up-elevator (Nose-heavy or trim offset)
+                    < -0.08 -> Sustained down-elevator + twitchy pitch (Tail-heavy!)
+\textbf{Servo Trim Check} : Check RCOU elevator channel (SERVOx_FUNCTION=19) vs SERVOx_TRIM (1500)
+
+\textbf{PTCH_TRIM_DEG}    : Spot constant gap between ATT.DesPitch and ATT.Pitch in level flight
+  \textbf{Exact Math}     : New PTCH_TRIM_DEG = median(ATT.Pitch) in steady level cruise
+                    (Fixes DesPitch vs Pitch offset so TECS is centered at 0 deg)
+
+\textbf{Airspeed Cal}     : Set ARSPD_USE=1, ARSPD_AUTOCAL=1 -> fly 3-4 smooth 360 deg circles
+                    Once ARSPD_RATIO converges, set ARSPD_AUTOCAL=0
+  \textbf{Autotune Note}  : ARSPD_USE=0 is OK for AUTOTUNE, but finish ARSPD_AUTOCAL before TECS
+\end{Verbatim}
+
+\section{STAGE 3: INNER RATE \& ATTITUDE PIDS (AUTOTUNE + LOG MATH)}
+{\small\ttfamily Fly AUTOTUNE (10-15 sharp roll/pitch reversals) or sharp FBWA stick steps.}
+\begin{Verbatim}
+\textbf{Rate FF (Exact)}  : Filter airborne non-MANUAL where |PID.Tar| > 15 deg/s & Tar*Act > 0
+  \textbf{Exact Math}     : New FF = Old FF * median(Tar / Act)    [Cap change to +-25% / flight]
+                    Good: Act/Tar = 0.90 to 1.10
+                    Act/Tar < 0.85 (sluggish) -> INCREASE FF
+                    Act/Tar > 1.15 (overshoot)-> DECREASE FF
+
+\textbf{P & D Ringing}    : Plot PIDP.Tar, PIDP.Act, PIDP.P, PIDP.Dmod, RCOU.C1/C2 (or PIDR.* for Roll)
+  \textbf{Loop Ringing}   : Tar is flat (~0), but Act, P & RCOU servos flap at fixed 1-6 Hz frequency
+                    Fix -> Reduce RLL_RATE_P / PTCH_RATE_P (and *_RATE_D) by 15-20% (x 0.80-0.85)
+  \textbf{Wind vs PID}    : How to tell a Wind Gust from a PID Loop Oscillation:
+                    Step 1 (Plot): PIDR.Tar, PIDR.Act, PIDR.P, PIDR.Dmod, RCOU.C1 (for Roll)
+                                   or PIDP.Tar, PIDP.Act, PIDP.P, PIDP.Dmod, RCOU.C2 (for Pitch)
+                    Step 2 (Wind Gust -> OK, DO NOT change PIDs):
+                                   - Bumps happen at RANDOM times (e.g. 12 s, then 19 s, then 27 s).
+                                   - PID*.Act gets 1 sudden kick, PID*.P makes 1 opposite push,
+                                     and both return to ~0 within ~1 s. PID*.Dmod stays = 1.00.
+                    Step 3 (PID Oscillation -> Lower RLL_RATE_P or PTCH_RATE_P by 15-20%):
+                                   - Even with stick centered (Tar ~ 0), PID*.Act, PID*.P & RCOU
+                                     swing up-down-up-down at a STEADY clock rhythm (same spacing
+                                     between every peak, 0.2-0.8 s = 1-6 Hz) for 4+ cycles.
+                                   - PID*.Dmod drops < 0.95 (ArduPilot detected loop oscillation).
+                    Step 4 (Stick Snap in FBWA): Snap roll/pitch once & center stick (Tar->0):
+                                   - Healthy/Wind: settles to 0 in 0-1 small overshoot.
+                                   - Too much P / low D: rings 3+ times at fixed rhythm.
+                    (Slow 10-30 s wave in straight AUTO with Alt up / Spd down = TECS Phugoid
+                     -> increase TECS_PTCH_DAMP +0.10 to +0.15, NOT rate PIDs.)
+  \textbf{D-Term Noise}   : Good std(PID.D) < 15. If > 15, lower *_RATE_D or *_RATE_FLTD cutoff [Hz]
+\end{Verbatim}
+
+\section{STAGE 4: TECS FLIGHT TEST \& EXACT GRAPH MATH (FBWB / CRUISE)}
+{\small\ttfamily ArduPlane only logs TECS in FBWB, CRUISE, AUTO, RTL, LAND. Set CLMB\_MAX/SINK\_MAX=5.0 during test.}
+\begin{Verbatim}
+\textbf{1. Level Cruise}  : Fly 2x 45s straight & level (upwind + downwind) at AIRSPEED_CRUISE
+  \textbf{THR_CRUISE}     = median(TECS.th * 100) in steady level cruise        [Exact Math]
+
+\textbf{2. Max Climb}     : Hold full up-pitch in FBWB for 15-20s (hits THR_MAX, sp >= ARSPD_MIN)
+  \textbf{TECS_CLMB_MAX}  = 0.85 * sustained(TECS.dh)                          [Exact Math]
+
+\textbf{3. Shallow Glide} : In FBWB (or FBWA at 0% thr), hold AIRSPEED_CRUISE for 10-15s
+  \textbf{TECS_SINK_MIN}  = min sustained(-TECS.dh) or (-BARO.CRt) wings-level [Exact Math]
+
+\textbf{4. Steep Glide}   : From 150m AGL, 0% thr steep pitch down (sp < AIRSPEED_MAX) for 10-15s
+  \textbf{TECS_SINK_MAX}  = 0.90 * sustained(-TECS.dh) or (-BARO.CRt)           [Exact Math]
+
+\textbf{5. Step & Waves}  : Fly +-30m altitude steps (20s hold) & check straight AUTO legs:
+  \textbf{Sluggish}       : h slow to reach hdem, no wave -> DECREASE TECS_TIME_CONST (-1 to -2s)
+  \textbf{Phugoid Cycle}  : Alt up + Spd down -> Alt down + Spd up (energy exchange wave):
+                    1) INCREASE TECS_PTCH_DAMP (+0.10 to +0.15, e.g. 0.30 -> 0.45)
+                    2) Slow wave (8-15s): DECREASE TECS_TIME_CONST toward 5.0-6.0s
+                       Fast wave (2-4s): INCREASE TECS_TIME_CONST toward 5.0s
+                    3) Slow wave & INTEG > 0.20: DECREASE TECS_INTEG_GAIN (0.25 -> 0.15)
+                    4) If th also surges: INCREASE TECS_THR_DAMP (+0.10) & fix PTCH_TRIM_DEG
+  \textbf{Throttle Hunt}  : th surges repeatedly         -> INCREASE TECS_THR_DAMP (+0.10-0.15)
+  \textbf{Steady Offset}  : h stays 3-5m off hdem        -> INCREASE TECS_INTEG_GAIN (+0.05)
+
+\textbf{6. Banked Turns}  : Fly 2x 360 deg turns at 35-45 deg bank:
+  \textbf{TECS_RLL2THR}   : If sp drops > 1.5 m/s in turns -> INCREASE (+3 to +5)
+  \textbf{TECS_PITCH_MAX} : Set 12-15 deg (do not over-restrict below PTCH_LIM_MAX_DEG)
+\end{Verbatim}
+
+\section{STAGE 5: L1 NAVIGATION \& AUTO-LAND (AUTO)}
+\begin{Verbatim}
+\textbf{L1 Tracking}      : Evaluate NTUN.XT (cross-track error, m) airborne in AUTO/RTL/LOITER
+  \textbf{Good Target}    : XT RMS < 10-12 m
+  \textbf{Wide Corners}   : High |XT| overshoot -> DECREASE NAVL1_PERIOD (-2 to -3) & check LIM_BANK
+  \textbf{Weaving}        : S-turns on straight -> INCREASE NAVL1_PERIOD (+2 to +3) / DAMPING
+
+\textbf{Auto-Land Math}   : Sequence = DO_LAND_START -> LOITER_TO_ALT -> WAYPOINT -> LAND
+  \textbf{Formula}        : D = delta_h * (TECS_LAND_ARSPD / (0.70 * TECS_SINK_MAX))
+  \textbf{Worked Example} : Suppose delta_h = 50 m, TECS_LAND_ARSPD = 16 m/s, TECS_SINK_MAX = 3.0 m/s:
+                    1) Target sink rate = 0.70 * 3.0 = 2.1 m/s  (30% safety margin!)
+                    2) Glide ratio      = 16 / 2.1   = 7.62 : 1  (~7.5 deg slope)
+                    3) Approach dist D  = 50 * 7.62  = 381 m before touchdown LAND WP
+
+\textbf{High-Alt "Pseudo-Land" Safety Test (Test at +80m AGL before real ground landing!)}:
+  1. Set WP1 LOITER_TO_ALT (130 m) -> WP2 WAYPOINT (130 m, 381 m out) -> WP3 LAND (alt = 80 m!)
+     (Setting LAND WP alt = 80 m lets the plane fly the full glide slope & flare safely in mid-air!)
+  2. Verify in log: TECS.sp holds TECS_LAND_ARSPD; TECS.dh tracks ~ -2.1 m/s; no throttle surge;
+     elevator RCOU does NOT hit servo stop during flare. Then repeat at actual ground alt = 0 m.
+
+\textbf{Auto-Land Parameter Tuning}:
+  \textbf{TECS_LAND_ARSPD}  : 1.25-1.35 * V_stall (or AIRSPEED_MIN + 1-2 m/s); lower if floating long
+  \textbf{TECS_LAND_TCONST} : 1.5-2.5 s (tighter than cruise); decrease if slow to catch glide slope
+  \textbf{TECS_LAND_DAMP}   : 0.5-0.7; increase (+0.1) if sink rate oscillates on final
+  \textbf{TECS_LAND_SPDWGT} : -1 (uses TECS_SPDWEIGHT) or 1.5-2.0 to protect airspeed on final
+  \textbf{TECS_LAND_PMAX}   : 8-12 deg max pitch-up on approach
+  \textbf{TECS_LAND_SINK}   : 0.25-0.45 m/s final touchdown sink rate after flare
+  \textbf{TECS_FLARE_HGT}   : 2.0-3.0 m (with LAND_FLARE_ALT & LAND_FLARE_SEC=1.5-2.5 s)
+  \textbf{LAND_PITCH_DEG}   : +3 to +8 deg nose-up flare pitch (increase if nose hits first)
+\end{Verbatim}
+
+\section{METHODICAL LOG-TO-LOG ITERATION LOOP}
+\begin{Verbatim}
+1. \textbf{Backup} current .param before every change.
+2. \textbf{Change 1 layer (1-3 params) per flight} using +-15-25% max steps.
+3. \textbf{Compare Log N vs Log N+1} on identical maneuvers (Alt RMS, Spd RMS, XT RMS, Rate RMS).
+4. \textbf{Verify} the deviation (Actual - Desired) shrank; if worse, revert halfway.
+5. \textbf{Proceed} to the next lowest-layer bottleneck only after the current layer passes.
+\end{Verbatim}
+
+\newpage
+\begin{center}
+  {\Large\ttfamily\fontseries{sb}\selectfont PART II: DEDICATED SOFTWARE PARAMETER REFERENCE (app.py)}
+\end{center}
+\vspace{2pt}
+\hrule
+\vspace{4pt}
+{\small\ttfamily Ordered to match app.py (Params 01-43). Keep this section alongside the tool's Parameter Audit tab.}
+
+\section{SOFTWARE METRICS \& GRAPH DEFINITIONS}
+\begin{Verbatim}
+\textbf{RMS Error}       : sqrt(mean((Act - Tar)^2)); average tracking error [deg/s, deg, m, m/s]
+\textbf{Median}          : Middle value in steady flight; immune to gusts (trim & Act/Tar)
+\textbf{Act/Tar}         : median(PID*.Act / PID*.Tar) during maneuvers [ratio; target ~1.0]
+\textbf{p95}             : 95th percentile; catches sustained vibration [m/s^2] without spikes
+\textbf{D-term std}      : std(PID*.D); gyro noise sent to servos [unitless; < 15 clean, > 15 noisy]
+\textbf{Dmod}            : ArduPilot oscillation scaler [0-1; 1.0 = clean, < 0.95 = lower P]
+\end{Verbatim}
+
+\section{SOFTWARE [Vibe]: VIBRATION \& NOTCH FILTERING (01--03)}
+\begin{Verbatim}
+\textbf{01. INS_HNTCH_ENABLE}  [flag: 0/1]
+  Role : Enables harmonic notch filter to strip motor/prop RPM noise before rate PIDs
+  Good : Airborne VIBE p95 < 15 m/s^2 (acceptable < 30 m/s^2), VIBE.Clip0/1/2 = 0
+  Bad  : p95 > 30 m/s^2 or Clip > 0 (noisy PID*.D, hot servos, EKF errors)
+  Tune : Set = 1 if p95 > 20 m/s^2 or Clip > 0; balance props & soft-mount FC first
+
+\textbf{02. INS_HNTCH_FREQ}  [Hz]
+  Role : Center frequency of harmonic notch (matched to cruise motor RPM / 60)
+  Good : Vibe peak drops cleanly; PIDR.D and PIDP.D std < 15
+  Bad  : Notch misaligned with motor RPM; vibe remains > 20 m/s^2 in cruise
+  Tune : Set Hz = cruise RPM / 60 (or ESC telem INS_HNTCH_MODE=3); BW ~ 0.5 * FREQ [Hz]
+
+\textbf{03. INS_GYRO_FILTER}  [Hz]
+  Role : Low-pass gyro cutoff frequency before rate PID loops
+  Good : 20-30 Hz on medium/large fixed-wing; smooth rate tracking, no servo buzz
+  Bad  : > 40 Hz lets buzz into D-term; < 12 Hz adds phase lag and bounce
+  Tune : Keep 20-25 Hz (2-6 kg fixed-wing); lower slightly only if notch leaves noise
+\end{Verbatim}
+
+\section{SOFTWARE [PIDs \& CG]: RATE PIDS, CG \& TRIM (04--12)}
+\begin{Verbatim}
+\textbf{04. RLL_RATE_FF}  [s]
+  Role : Roll feedforward; commands immediate aileron proportional to PIDR.Tar [deg/s]
+  Good : Act/Tar = 0.90-1.10; PIDR.Act tracks PIDR.Tar; RollRate RMS ~ 5-12 deg/s
+  Bad  : Act/Tar < 0.85 (sluggish roll) or > 1.15 (overshoots roll rate)
+  Tune : New FF = Old FF * (Tar / Act) in 10-15% steps until Act/Tar ~ 1.0
+
+\textbf{05. RLL_RATE_D}  [s^2 / gain]
+  Role : Roll derivative; damps fast roll-rate overshoot and step ringing
+  Good : Roll D-term std < 15; crisp roll stops; RollRate RMS < 12 deg/s
+  Bad  : D-term std > 15 (buzzing/hot servos) or bounce at roll stops (D too low)
+  Tune : If D std > 15: lower RLL_RATE_D 20-30% or lower FLTD [Hz]; if bounce: raise D
+
+\textbf{06. RLL_RATE_P}  [s / gain]
+  Role : Roll proportional; corrects residual roll-rate error (Tar - Act) [deg/s]
+  Good : PIDR.P smooth and small; PIDR.Dmod = 1.0
+  Bad  : Steady sine/sawtooth on PIDR.P or Dmod < 0.95 (oscillation)
+  Tune : If oscillation or Dmod < 0.95: reduce RLL_RATE_P by 15-20% (x 0.85)
+
+\textbf{07. PTCH_RATE_FF}  [s]
+  Role : Pitch feedforward; commands immediate elevator proportional to PIDP.Tar [deg/s]
+  Good : Act/Tar = 0.90-1.10; PIDP.Act tracks PIDP.Tar in climbs and pull-ups
+  Bad  : Act/Tar < 0.85 (slow pitch) or > 1.15 (pitch overshoot)
+  Tune : New FF = Old FF * (Tar / Act) in 10-15% steps until Act/Tar ~ 1.0
+
+\textbf{08. PTCH_RATE_D}  [s^2 / gain]
+  Role : Pitch derivative; damps pitch bounce and fast gusts
+  Good : Pitch D-term std < 15; clean pitch steps without ringing
+  Bad  : D-term std > 15 (elevator chatter) or pitch bounce after transitions
+  Tune : If D std > 15: reduce PTCH_RATE_D 20-30% or lower FLTD [Hz]; if bounce: raise D
+
+\textbf{09. PTCH_RATE_P}  [s / gain]
+  Role : Pitch proportional; corrects residual pitch-rate error [deg/s]
+  Good : PIDP.P smooth without sawtooth waves; PIDP.Dmod = 1.0
+  Bad  : Rapid sawtooth on PIDP.P / PIDP.Act (elevator flutter) or Dmod < 0.95
+  Tune : If sawtooth or Dmod < 0.95: reduce PTCH_RATE_P by 15-20% (and D ~ 15%)
+
+\textbf{10. CG_TRIM_CHECK}  [PIDP.I (norm)]
+  Role : Steady-flight pitch integrator in wings-level (|Roll| < 10 deg) cruise
+  Good : Median PIDP.I within [-0.08, +0.08] (CG balanced)
+  Bad  : > +0.08 = Nose-heavy (up-elevator trim); < -0.08 = Tail-heavy (unsafe!)
+  Tune : Shift battery/payload aft if > +0.08, or forward if < -0.08, then re-test
+
+\textbf{11. CG_RCOU_CHECK}  [us PWM]
+  Role : Elevator/V-tail servo PWM offset from SERVO2_TRIM in straight level flight
+  Good : Median PWM offset within +-40 us of trim
+  Bad  : > +40 us up-elevator or < -40 us down-elevator in level cruise
+  Tune : Fix physical CG first, then adjust mechanical clevis so cruise sits ~ 1500 us
+
+\textbf{12. PTCH_TRIM_DEG}  [deg]
+  Role : Level-flight pitch attitude offset in FBWA/CRUISE/AUTO
+  Good : Level-wing (DesPitch - Pitch) median within +-1.0 deg
+  Bad  : Constant +2 to -3 deg gap between NavPitch and Pitch in straight flight
+  Tune : Set PTCH_TRIM_DEG [deg] = actual steady level-cruise Pitch angle [deg]
+\end{Verbatim}
+
+\section{SOFTWARE [Airspeed] \& [L1 Nav] (13--15, 19--21)}
+\begin{Verbatim}
+\textbf{13. ARSPD_RATIO}  [ratio]
+  Role : Pitot differential pressure [Pa] -> Indicated Airspeed [m/s] conversion factor
+  Good : Airspeed matches GPS groundspeed averaged over 360-deg circles; Spd RMS < 1.5 m/s
+  Bad  : Constant offset vs GPS circles; TECS climb/sink energy estimate wrong
+  Tune : Set ARSPD_AUTOCAL = 1, fly loiter circles in light wind, save ratio, set = 0
+
+\textbf{14. NAVL1_PERIOD}  [s]
+  Role : Lateral track convergence period; smaller = tighter, sharper turns
+  Good : Crosstrack NTUN.XT RMS < 10-12 m; clean turns without weaving
+  Bad  : Too small -> S-turns on straight legs; too large -> wide waypoint overshoots
+  Tune : S-turns: increase +2 s | Wide turns: decrease -2 s (typical 16-24 s)
+
+\textbf{15. NAVL1_DAMPING}  [ratio]
+  Role : Damping ratio for L1 lateral controller (default 0.75)
+  Good : Smooth line capture without overshoot (0.70-0.85)
+  Bad  : < 0.65 overshoots line on intercept; > 0.90 sluggish capture
+  Tune : Keep 0.75; raise +0.05 if intercept overshoots, lower -0.05 if sluggish
+
+\textbf{19. AIRSPEED_CRUISE}  [m/s]
+  Role : Target cruise airspeed for AUTO, CRUISE, RTL, LOITER
+  Good : Efficient L/D speed well above stall (> 1.3 * V_stall); sp tracks spdem (+-1.5 m/s)
+  Bad  : Too close to AIRSPEED_MIN (mushy/stall risk) or too fast (high throttle)
+  Tune : Set to target cruise speed (e.g. 16-18 m/s), matched to THR_CRUISE [%]
+
+\textbf{20. AIRSPEED_MIN}  [m/s]
+  Role : Minimum airspeed TECS is allowed to command
+  Good : >= 1.25 * V_stall [m/s]; crisp aileron/elevator authority at AIRSPEED_MIN
+  Bad  : Too low -> stall/spin risk in turns, gusts, or steep climbs
+  Tune : Test stall in FBWA at safe altitude, then set >= 1.25 * V_stall [m/s]
+
+\textbf{21. AIRSPEED_MAX}  [m/s]
+  Role : Maximum airspeed TECS is allowed to command
+  Good : +6 to +10 m/s above AIRSPEED_CRUISE, safely below structural V_NE [m/s]
+  Bad  : Too low limits descent/headwind; too high risks overspeed/flutter
+  Tune : Set to safe max airframe speed [m/s] below flutter and power limits
+\end{Verbatim}
+
+\section{SOFTWARE [TECS]: THROTTLE, LIMITS \& ENERGY LOOPS (16--18, 22--37)}
+\begin{Verbatim}
+\textbf{16. THR_CRUISE}  [%]
+  Role : Feedforward cruise throttle to hold AIRSPEED_CRUISE [m/s] in level flight
+  Good : Matches median level-cruise throttle [%]; Throttle std < 8%
+  Bad  : Too low -> sinks/slows on AUTO entry; too high -> balloons/accelerates
+  Tune : Set = median throttle [%] in steady level flight at AIRSPEED_CRUISE
+
+\textbf{17. THR_MAX  \&  18. THR_MIN}  [%]
+  Role : Max climb throttle and min descent throttle allowed by TECS
+  Good : THR_MAX = safe full climb (85-100%); THR_MIN = 0% (electric) or idle
+  Bad  : THR_MAX too low -> misses climb rate; THR_MIN too high -> floats past landing
+  Tune : Set THR_MAX [%] for safe motor/ESC temp; set THR_MIN = 0% on electric planes
+
+\textbf{22. TECS_CLMB_MAX}  [m/s]
+  Role : Max climb rate TECS commands at THR_MAX [%]
+  Good : 0.85 * (sustained TECS.dh [m/s] at THR_MAX); dh tracks dhdem without speed bleed
+  Bad  : Higher than physical climb -> pitches up until airspeed stalls!
+  Tune : 10-15 s full-throttle FBWA climb at cruise speed -> New = 0.85 * sustained dh [m/s]
+
+\textbf{23. TECS_SINK_MAX}  [m/s]
+  Role : Max sink rate TECS commands in steep 0%-throttle descent
+  Good : 0.90 * (sustained -TECS.dh [m/s] at THR_MIN); dh tracks dhdem below AIRSPEED_MAX
+  Bad  : Too small -> floats past runway; too large -> overspeed in dive
+  Tune : Steep 0%-throttle FBWA descent -> New = 0.90 * sustained (-TECS.dh) [m/s]
+
+\textbf{24. TECS_SINK_MIN}  [m/s]
+  Role : Min sink rate at 0% throttle in gentle wings-level cruise-speed glide
+  Good : Matches unpowered wings-level glide sink at AIRSPEED_CRUISE (1.0-2.5 m/s)
+  Bad  : > TECS_SINK_MAX or inaccurate -> poor glide-slope throttle prediction
+  Tune : Cut throttle to 0% in FBWA, hold AIRSPEED_CRUISE level -> read min -TECS.dh [m/s]
+
+\textbf{25. TECS_PITCH_MAX  \&  26. TECS_PITCH_MIN}  [deg]
+  Role : Max nose-up and nose-down pitch limits for TECS
+  Good : PITCH_MAX (+15 to +25 deg), PITCH_MIN (-15 to -25 deg)
+  Bad  : Too small -> saturates pitch; too high -> stall or overspeed risk
+  Tune : Match safe climb and descent pitch angles [deg] of the airframe
+
+\textbf{27. TECS_VERT_ACC}  [m/s^2]
+  Role : Max vertical acceleration on climb/descent transitions
+  Good : 5-7 m/s^2; smooth pitch-up/down at altitude steps
+  Bad  : < 3 m/s^2 sluggish alt capture; > 10 m/s^2 abrupt jerky pitch changes
+  Tune : Keep 7.0 m/s^2 (use 4-5 m/s^2 for heavy/fragile airframes)
+
+\textbf{28. TECS_TIME_CONST}  [s]
+  Role : Overall TECS response time constant for pitch and throttle
+  Good : Alt Err RMS < 2.5 m and Spd Err RMS < 1.5 m/s without hunting
+  Bad  : < 3 s twitchy/hunting; > 8 s lazy altitude tracking
+  Tune : Start 5.0 s; sluggish -> -0.5 s; wavy/hunting -> +0.5 to +1.0 s
+
+\textbf{29. TECS_THR_DAMP}  [gain]
+  Role : Throttle damping gain to suppress thrust surges
+  Good : Steady cruise throttle (std < 8%)
+  Bad  : Throttle pumps/hunts rhythmically in level cruise
+  Tune : Increase +0.10 to +0.15 (range 0.3-0.8) if throttle hunts
+
+\textbf{30. TECS_PTCH_DAMP}  [gain]
+  Role : Pitch damping gain to suppress phugoid waves (alt up/spd down cycle)
+  Good : Smooth h [m] and sp [m/s] in straight AUTO legs; Alt Err RMS < 2.5 m
+  Bad  : Wavy roller-coaster flight (gains alt & slows, then drops alt & speeds up)
+  Tune : Increase +0.10 to +0.15 (typical 0.2-0.5) until phugoid disappears
+
+\textbf{31. TECS_INTEG_GAIN}  [gain]
+  Role : Integrator gain removing steady-state altitude and speed offsets
+  Good : Zero steady bias in (h - hdem) [m] and (sp - spdem) [m/s]; typical 0.1-0.3
+  Bad  : Too low -> 2-5 m steady alt offset; too high -> slow overshoot after steps
+  Tune : Start 0.1-0.2; raise slightly if steady alt bias remains
+
+\textbf{32. TECS_SPDWEIGHT}  [ratio: 0-2]
+  Role : Pitch priority balance: 0.0 = pure altitude, 1.0 = balanced, 2.0 = pure speed
+  Good : 1.0 powered fixed-wing; 2.0 gliders / low-power planes
+  Bad  : 0.0 risks stalling if throttle saturates in climb
+  Tune : Keep 1.0 (use 1.2-1.5 if airspeed needs higher priority)
+
+\textbf{33. TECS_RLL2THR}  [gain]
+  Role : Roll-to-throttle boost to counter induced drag in banked turns
+  Good : Turn Spd Err within +-1.5 m/s through 30-45 deg turns
+  Bad  : Speed drops 2-4 m/s in every turn (too low) or surges (too high)
+  Tune : Increase +2 to +5 (typical 10-18) if speed sags in turns
+
+\textbf{34. TECS_HGT_OMEGA  \&  35. TECS_SPD_OMEGA}  [rad/s]
+  Role : Complementary filter frequencies for height and speed inside TECS
+  Good : Defaults 3.0 and 2.0 rad/s give clean, lag-free fusion
+  Bad  : Too high -> noisy dh/sp spikes; too low -> sluggish response
+  Tune : Leave at defaults (3.0 / 2.0 rad/s) unless filtering noisy baro/pitot
+
+\textbf{36. TECS_HDEM_TCONST}  [s]  \textbf{\&  37. TECS_OPTIONS}  [bitmask]
+  Role : Height-demand smoothing time constant [s] and TECS mode bitmask
+  Good : HDEM_TCONST ~ 3.0 s; TECS_OPTIONS = 0 for standard powered planes
+  Bad  : Abrupt pitch jerks on waypoint alt steps if HDEM_TCONST too small
+  Tune : Keep defaults (3.0 s / 0) unless using glider-specific modes
+\end{Verbatim}
+
+\section{SOFTWARE [Land]: AUTO-LAND \& PSEUDO-LAND (38--43)}
+\begin{Verbatim}
+\textbf{38. TECS_LAND_ARSPD}  [m/s]
+  Role : Target airspeed during AUTO landing approach
+  Good : >= 1.25 * V_stall [m/s]; sp tracks TECS_LAND_ARSPD within +-1.5 m/s
+  Bad  : Too slow -> mushy flare/stall risk; too fast -> long float/runway overrun
+  Tune : Set between AIRSPEED_MIN and AIRSPEED_CRUISE (~1.25-1.35 * V_stall [m/s])
+
+\textbf{39. TECS_LAND_THR}  [% (-1=auto)]
+  Role : Landing approach throttle (-1 = auto throttle via TECS_LAND_SINK)
+  Good : -1 (auto) for clean glide-slope tracking without porpoising
+  Bad  : Fixed positive throttle [%] too high -> overshoots touchdown point
+  Tune : Keep -1 unless airframe requires a fixed approach throttle [%]
+
+\textbf{40. TECS_LAND_SPDWGT}  [ratio (-1=auto)]
+  Role : Speed-vs-alt pitch priority during landing (-1 = use TECS_SPDWEIGHT)
+  Good : 1.0-1.5 so pitch protects landing airspeed in wind shear
+  Bad  : 0.0 risks stall near ground if throttle is low
+  Tune : Keep -1 (if SPDWEIGHT >= 1.0) or set 1.0-1.5 for windy approaches
+
+\textbf{41. TECS_LAND_SINK}  [m/s]
+  Role : Final flare sink rate after LAND_FLARE_ALT [m] / LAND_FLARE_SEC [s] triggers
+  Good : 0.25-0.50 m/s gentle touchdown without ballooning
+  Bad  : > 0.8 m/s hard landing/bounce; < 0.15 m/s floats down runway
+  Tune : Start 0.25-0.35 m/s and verify in high-altitude Pseudo-Land first
+
+\textbf{42. TECS_LAND_TCONST}  [s]  \textbf{\&  43. TECS_LAND_DAMP}  [gain]
+  Role : Landing TECS time constant [s] and pitch damping
+  Good : Tighter glide slope (Alt RMS < 1.5 m) with zero porpoising
+  Bad  : Porpoising near ground (LAND_DAMP low) or missing glide slope (TCONST high)
+  Tune : Set LAND_TCONST = 2.0-3.0 s and LAND_DAMP >= TECS_PTCH_DAMP
+\end{Verbatim}
+
+\end{document}

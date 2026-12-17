@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.aux
+*.log
+*.toc
+*.out
+*.bin
+*.BIN
+*.param
+.DS_Store
