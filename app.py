@@ -99,6 +99,9 @@ def _calc_param_metric(b: FullLogBundle, param_name: str) -> Tuple[np.ndarray, n
     if param_name.startswith("RLL_RATE_") and b.pidr_t.size > 0:
         m = airborne_mask(b, b.pidr_t) & (~mode_mask(b, b.pidr_t, {0}))
         t = b.pidr_t[m] if np.any(m) else b.pidr_t
+        if param_name == "RLL_RATE_D":
+            d_arr = b.pidr_d[m] if np.any(m) else b.pidr_d
+            return t, d_arr, float(np.std(d_arr)) if d_arr.size else 0.0, "D-term std"
         dev = (b.pidr_act[m] - b.pidr_tar[m]) if np.any(m) else (b.pidr_act - b.pidr_tar)
         if param_name == "RLL_RATE_FF" and np.any(m):
             act_m = (np.abs(b.pidr_tar[m]) > 15.0) & ((b.pidr_tar[m] * b.pidr_act[m]) > 0.0)
@@ -108,6 +111,9 @@ def _calc_param_metric(b: FullLogBundle, param_name: str) -> Tuple[np.ndarray, n
     if param_name.startswith("PTCH_RATE_") and b.pidp_t.size > 0:
         m = airborne_mask(b, b.pidp_t) & (~mode_mask(b, b.pidp_t, {0}))
         t = b.pidp_t[m] if np.any(m) else b.pidp_t
+        if param_name == "PTCH_RATE_D":
+            d_arr = b.pidp_d[m] if np.any(m) else b.pidp_d
+            return t, d_arr, float(np.std(d_arr)) if d_arr.size else 0.0, "D-term std"
         dev = (b.pidp_act[m] - b.pidp_tar[m]) if np.any(m) else (b.pidp_act - b.pidp_tar)
         if param_name == "PTCH_RATE_FF" and np.any(m):
             act_m = (np.abs(b.pidp_tar[m]) > 10.0) & ((b.pidp_tar[m] * b.pidp_act[m]) > 0.0)
@@ -1064,7 +1070,7 @@ class FlightTestTunerWindow(QMainWindow):
         if param_name in ("RLL_RATE_FF", "PTCH_RATE_FF"):
             return (-10.0, 10.0), "GOOD: Act/Tar ~ 0.90-1.10 | Sluggish (Act < Tar): INCREASE FF | Overshoot: DECREASE FF."
         if param_name.endswith("_D"):
-            return (-5.0, 5.0), "GOOD: D-term std < 15 | Buzzing/noisy: DECREASE D or lower FLTD cutoff."
+            return (-15.0, 15.0), "GOOD: D-term std < 15 | Buzzing/noisy: DECREASE D or lower FLTD cutoff."
         if param_name == "PTCH_TRIM_DEG":
             return (-1.0, 1.0), "GOOD: DesPitch - Pitch gap within +-1 deg | Set PTCH_TRIM_DEG = actual level cruise Pitch."
         if param_name == "CG_TRIM_CHECK":
