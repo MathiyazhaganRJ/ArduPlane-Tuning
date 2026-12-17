@@ -220,17 +220,23 @@ def _apply_theme(qt_app: QApplication, dark: bool = True) -> None:
         pal.setColor(QPalette.HighlightedText, QColor("#ffffff"))
         qt_app.setStyleSheet(
             """
-            QPushButton { background: #232730; border: 1px solid #353b48; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: #e5e7eb; }
-            QPushButton:hover { border-color: #38bdf8; background: #2a2f3a; }
-            QPushButton:disabled { color: #6b7280; background: #1a1d24; }
-            QPushButton#primary { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QPushButton#primary:hover { background: #1d4ed8; }
-            QPushButton#catActive { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QTabWidget::pane { border: 1px solid #2b303b; border-radius: 6px; }
-            QTabBar::tab { background: #1d2027; color: #9ca3af; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }
-            QTabBar::tab:selected { background: #2563eb; color: #ffffff; }
-            QComboBox, QDoubleSpinBox { background: #111317; border: 1px solid #353b48; border-radius: 5px; padding: 4px 8px; color: #e5e7eb; }
-            QHeaderView::section { background: #1d2027; color: #cbd5e1; padding: 6px; border: 1px solid #2b303b; font-weight: 600; }
+            QMainWindow, QWidget { background-color: #16181d; color: #e5e7eb; }
+            QLabel { background-color: transparent; color: #e5e7eb; }
+            QCheckBox { background-color: transparent; color: #e5e7eb; spacing: 6px; }
+            QPushButton { background-color: #232730; border: 1px solid #353b48; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: #e5e7eb; }
+            QPushButton:hover { border-color: #38bdf8; background-color: #2a2f3a; }
+            QPushButton:disabled { color: #6b7280; background-color: #1a1d24; }
+            QPushButton#primary { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+            QPushButton#primary:hover { background-color: #1d4ed8; }
+            QPushButton#catActive { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+            QTabWidget::pane { border: 1px solid #2b303b; border-radius: 6px; background-color: #16181d; }
+            QTabBar::tab { background-color: #1d2027; color: #9ca3af; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }
+            QTabBar::tab:selected { background-color: #2563eb; color: #ffffff; }
+            QComboBox, QDoubleSpinBox { background-color: #111317; border: 1px solid #353b48; border-radius: 5px; padding: 4px 8px; color: #e5e7eb; }
+            QComboBox QAbstractItemView { background-color: #1d2027; color: #e5e7eb; selection-background-color: #2563eb; selection-color: #ffffff; }
+            QTableWidget, QTreeWidget { background-color: #111317; alternate-background-color: #1a1d24; color: #e5e7eb; gridline-color: #2b303b; border: 1px solid #2b303b; }
+            QHeaderView::section { background-color: #1d2027; color: #cbd5e1; padding: 6px; border: 1px solid #2b303b; font-weight: 600; }
+            QSplitter::handle { background-color: #2b303b; }
             """
         )
         pg.setConfigOption("background", "#111317")
@@ -249,17 +255,23 @@ def _apply_theme(qt_app: QApplication, dark: bool = True) -> None:
         pal.setColor(QPalette.HighlightedText, QColor("#ffffff"))
         qt_app.setStyleSheet(
             """
-            QPushButton { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: #0f172a; }
-            QPushButton:hover { border-color: #2563eb; background: #eff6ff; }
-            QPushButton:disabled { color: #94a3b8; background: #f1f5f9; }
-            QPushButton#primary { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QPushButton#primary:hover { background: #1d4ed8; }
-            QPushButton#catActive { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-            QTabWidget::pane { border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; }
-            QTabBar::tab { background: #e2e8f0; color: #475569; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }
-            QTabBar::tab:selected { background: #2563eb; color: #ffffff; }
-            QComboBox, QDoubleSpinBox { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px 8px; color: #0f172a; }
-            QHeaderView::section { background: #f1f5f9; color: #0f172a; padding: 6px; border: 1px solid #cbd5e1; font-weight: 600; }
+            QMainWindow, QWidget { background-color: #f4f6f9; color: #0f172a; }
+            QLabel { background-color: transparent; color: #0f172a; }
+            QCheckBox { background-color: transparent; color: #0f172a; spacing: 6px; }
+            QPushButton { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 12px; font-weight: 600; color: #0f172a; }
+            QPushButton:hover { border-color: #2563eb; background-color: #eff6ff; }
+            QPushButton:disabled { color: #94a3b8; background-color: #f1f5f9; }
+            QPushButton#primary { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+            QPushButton#primary:hover { background-color: #1d4ed8; }
+            QPushButton#catActive { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+            QTabWidget::pane { border: 1px solid #cbd5e1; border-radius: 6px; background-color: #ffffff; }
+            QTabBar::tab { background-color: #e2e8f0; color: #475569; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; font-weight: 600; }
+            QTabBar::tab:selected { background-color: #2563eb; color: #ffffff; }
+            QComboBox, QDoubleSpinBox { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px 8px; color: #0f172a; }
+            QComboBox QAbstractItemView { background-color: #ffffff; color: #0f172a; selection-background-color: #2563eb; selection-color: #ffffff; }
+            QTableWidget, QTreeWidget { background-color: #ffffff; alternate-background-color: #f8fafc; color: #0f172a; gridline-color: #e2e8f0; border: 1px solid #cbd5e1; }
+            QHeaderView::section { background-color: #f1f5f9; color: #0f172a; padding: 6px; border: 1px solid #cbd5e1; font-weight: 600; }
+            QSplitter::handle { background-color: #cbd5e1; }
             """
         )
         pg.setConfigOption("background", "#ffffff")
@@ -930,6 +942,10 @@ class FlightTestTunerWindow(QMainWindow):
         qt_app = QApplication.instance()
         if qt_app is not None:
             _apply_theme(qt_app, dark=self._dark_mode)
+            for w in qt_app.allWidgets():
+                w.style().unpolish(w)
+                w.style().polish(w)
+                w.update()
         self.theme_btn.setText("Light Mode" if self._dark_mode else "Dark Mode")
         self._apply_widget_styles()
         if self._bundle is not None:
